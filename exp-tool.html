@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>成長ゲーム EXP管理ツール</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --dark: #0f172a;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --yellow-bg: #fef9c3;
+      --yellow-text: #854d0e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    h1 { margin: 0; font-size: 32px; line-height: 1.2; }
+    h2 { margin: 0 0 14px; font-size: 22px; }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+
+    .header { display: grid; gap: 8px; }
+    .title-row { display: flex; align-items: center; gap: 10px; }
+    .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-small {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e5e7eb;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      padding: 20px;
+    }
+
+    .wide { grid-column: span 2; }
+
+    @media (max-width: 720px) {
+      .wide { grid-column: span 1; }
+      body { padding: 16px; }
+      h1 { font-size: 26px; }
+    }
+
+    .between {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .level { margin-top: 4px; font-size: 42px; font-weight: 800; }
+    .big-number { margin: 6px 0; font-size: 42px; font-weight: 800; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: var(--dark);
+      color: #fff;
+    }
+
+    .badge.light { background: #f1f5f9; color: #334155; }
+    .badge.green { background: var(--green-bg); color: var(--green-text); }
+    .badge.red { background: var(--red-bg); color: var(--red-text); }
+    .badge.yellow { background: var(--yellow-bg); color: var(--yellow-text); }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      color: #475569;
+      font-size: 14px;
+      margin-top: 18px;
+    }
+
+    .progress-track {
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--dark);
+      border-radius: 999px;
+      transition: width 240ms ease;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 4px;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      margin-top: 16px;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input, textarea {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    textarea {
+      min-height: 160px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      background: #f1f5f9;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    .action-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .action-card.selected {
+      border: 2px solid var(--dark);
+      background: #fff;
+    }
+
+    .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: #fff;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .selected .check { background: var(--dark); }
+    .icon { font-size: 24px; width: 28px; text-align: center; line-height: 1; }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button.primary, button.secondary {
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button.primary { border: none; background: var(--dark); color: #fff; }
+    button.secondary { border: 1px solid #cbd5e1; background: #fff; color: var(--dark); }
+
+    .hidden { display: none; }
+    .list { display: grid; gap: 10px; }
+    .log-item, .test-item { border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+    .test-item { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+    .achievement-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-row">
+        <span style="font-size: 34px;" aria-hidden="true">🏆</span>
+        <h1>成長ゲーム EXP管理ツール</h1>
+      </div>
+      <div class="status-row">
+        <p class="muted">今日の行動を選ぶだけで、EXP・レベル・実績・継続日数を記録できます。</p>
+        <span id="saveStatus" class="badge yellow">💾 未保存</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card wide">
+        <div class="between">
+          <div>
+            <p class="muted" style="font-size: 14px;">現在レベル</p>
+            <p id="level" class="level">Lv 0</p>
+          </div>
+          <span id="totalExp" class="badge">合計 0 EXP</span>
+        </div>
+
+        <div class="progress-meta">
+          <span id="nextExp">次のレベルまで 100 EXP</span>
+          <span id="progressText">0/100</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <p class="muted" style="font-size:14px;">現在の継続日数</p>
+            <span id="currentStreak" class="stat-value">0日</span>
+          </div>
+          <div class="stat-box">
+            <p class="muted" style="font-size:14px;">最長継続日数</p>
+            <span id="longestStreak" class="stat-value">0日</span>
+          </div>
+          <div class="stat-box">
+            <p class="muted" style="font-size:14px;">最終記録日</p>
+            <span id="lastLogDate" class="stat-value" style="font-size:20px;">未記録</span>
+          </div>
+        </div>
+
+        <label>
+          開始時EXPを入力
+          <input id="baseExp" type="number" min="0" placeholder="例：120" />
+        </label>
+      </div>
+
+      <div class="card">
+        <p class="muted" style="font-size: 14px;">今回の獲得予定</p>
+        <p id="gainedExp" class="big-number">+0 EXP</p>
+        <p id="preview" class="muted" style="font-size: 14px;">記録後：0 EXP / Lv 0</p>
+        <p id="feedback" class="feedback">今日やったことを選ぶとEXPを計算できます。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>今日やったこと</h2>
+      <div id="actions" class="grid-small"></div>
+
+      <label>
+        メモ
+        <input id="memo" placeholder="例：インド投資の自分ルールを整理した" />
+      </label>
+
+      <div class="button-row">
+        <button id="addLog" class="primary" type="button">記録する</button>
+        <button id="reset" class="secondary" type="button">↻ リセット</button>
+        <button id="toggleExport" class="secondary" type="button">📦 バックアップ表示</button>
+      </div>
+    </section>
+
+    <section id="exportSection" class="card hidden">
+      <div class="between">
+        <div>
+          <h2 style="margin-bottom: 4px;">バックアップ用データ</h2>
+          <p class="muted" style="font-size: 14px;">別の場所に保管したい場合は、このJSONをコピーしてください。</p>
+        </div>
+        <button id="copyExport" class="primary" type="button">コピー</button>
+      </div>
+      <textarea id="exportText" readonly></textarea>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>解除済み実績</h2>
+        <div id="achievements"></div>
+      </div>
+
+      <div class="card">
+        <h2>記録履歴</h2>
+        <div id="logs"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="between" style="align-items: center;">
+        <div>
+          <h2 style="margin-bottom: 4px;">セルフテスト</h2>
+          <p class="muted" style="font-size: 14px;">EXP計算・保存・継続日数・アイコン表示の基本テストです。</p>
+        </div>
+        <div class="status-row">
+          <span id="testStatus" class="badge">PASS</span>
+          <button id="toggleTests" class="secondary" type="button">表示</button>
+        </div>
+      </div>
+      <div id="tests" class="list hidden" style="margin-top: 14px;"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "growth-game-exp-tool-html-v2";
+
+    const expRules = [
+      { key: "record", label: "記録", exp: 10, icon: "📝" },
+      { key: "knowledge", label: "知識整理", exp: 20, icon: "🧠" },
+      { key: "investment", label: "投資ログ", exp: 30, icon: "📈" },
+      { key: "blog", label: "ブログ", exp: 50, icon: "✍️" },
+      { key: "gpt", label: "GPT改善", exp: 20, icon: "🤖" },
+      { key: "streak7", label: "7日継続ボーナス", exp: 100, icon: "🔥" },
+    ];
+
+    const defaultState = { baseExp: 0, selected: [], memo: "", logs: [] };
+    let state = loadState();
+
+    function calculateLevel(exp) {
+      return Math.floor(Math.max(0, Number(exp) || 0) / 100);
+    }
+
+    function calculateNextExp(exp) {
+      const safeExp = Math.max(0, Number(exp) || 0);
+      const remainder = safeExp % 100;
+      return remainder === 0 ? 100 : 100 - remainder;
+    }
+
+    function calculateProgress(exp) {
+      return Math.max(0, Number(exp) || 0) % 100;
+    }
+
+    function sumExpFromKeys(keys) {
+      return expRules.filter((rule) => keys.includes(rule.key)).reduce((sum, rule) => sum + rule.exp, 0);
+    }
+
+    function toDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function getTodayKey() {
+      return toDateKey(new Date());
+    }
+
+    function toDisplayDate(dateKey) {
+      if (!dateKey) return "未記録";
+      const parts = String(dateKey).split("-");
+      if (parts.length !== 3) return dateKey;
+      return `${parts[0]}/${parts[1]}/${parts[2]}`;
+    }
+
+    function legacyDateToKey(value) {
+      if (!value || typeof value !== "string") return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+      const match = value.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+      if (!match) return "";
+      return `${match[1]}-${String(match[2]).padStart(2, "0")}-${String(match[3]).padStart(2, "0")}`;
+    }
+
+    function dateKeyToLocalDate(dateKey) {
+      const [year, month, day] = String(dateKey).split("-").map(Number);
+      if (!year || !month || !day) return null;
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(date, days) {
+      const copied = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      copied.setDate(copied.getDate() + days);
+      return copied;
+    }
+
+    function getUniqueSortedDateKeys(logs) {
+      return Array.from(new Set(logs.map((log) => log.dateKey || legacyDateToKey(log.date)).filter(Boolean))).sort();
+    }
+
+    function calculateStreaks(logs, todayKey = getTodayKey()) {
+      const keys = getUniqueSortedDateKeys(logs);
+      if (keys.length === 0) return { current: 0, longest: 0, lastDateKey: "" };
+
+      let longest = 1;
+      let run = 1;
+
+      for (let i = 1; i < keys.length; i += 1) {
+        const prev = dateKeyToLocalDate(keys[i - 1]);
+        const expected = prev ? toDateKey(addDays(prev, 1)) : "";
+        if (keys[i] === expected) run += 1;
+        else run = 1;
+        longest = Math.max(longest, run);
+      }
+
+      const lastDateKey = keys[keys.length - 1];
+      const today = dateKeyToLocalDate(todayKey);
+      const yesterdayKey = today ? toDateKey(addDays(today, -1)) : "";
+      const isCurrent = lastDateKey === todayKey || lastDateKey === yesterdayKey;
+      let current = 0;
+
+      if (isCurrent) {
+        current = 1;
+        for (let i = keys.length - 1; i > 0; i -= 1) {
+          const currentDate = dateKeyToLocalDate(keys[i]);
+          const prevExpected = currentDate ? toDateKey(addDays(currentDate, -1)) : "";
+          if (keys[i - 1] === prevExpected) current += 1;
+          else break;
+        }
+      }
+
+      return { current, longest, lastDateKey };
+    }
+
+    function sanitizeState(value) {
+      if (!value || typeof value !== "object") return { ...defaultState };
+      return {
+        baseExp: Math.max(0, Number(value.baseExp) || 0),
+        selected: Array.isArray(value.selected) ? value.selected.filter((key) => expRules.some((rule) => rule.key === key)) : [],
+        memo: typeof value.memo === "string" ? value.memo : "",
+        logs: Array.isArray(value.logs)
+          ? value.logs.filter((log) => log && typeof log === "object").map((log, index) => {
+              const dateKey = typeof log.dateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(log.dateKey)
+                ? log.dateKey
+                : legacyDateToKey(log.date) || getTodayKey();
+              return {
+                id: typeof log.id === "string" ? log.id : `restored-${index}`,
+                date: toDisplayDate(dateKey),
+                dateKey,
+                actions: Array.isArray(log.actions) ? log.actions.filter((action) => typeof action === "string") : [],
+                exp: Math.max(0, Number(log.exp) || 0),
+                memo: typeof log.memo === "string" ? log.memo : "",
+              };
+            })
+          : [],
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? sanitizeState(JSON.parse(raw)) : { ...defaultState };
+      } catch (error) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizeState(state)));
+        setSaveStatus("自動保存済み", "green");
+      } catch (error) {
+        setSaveStatus("保存できませんでした", "red");
+      }
+    }
+
+    function updateState(patch) {
+      state = sanitizeState({ ...state, ...patch });
+      saveState();
+      render();
+    }
+
+    function createExportText(inputState) {
+      return JSON.stringify(sanitizeState(inputState), null, 2);
+    }
+
+    function getAchievements(totalExp, logs) {
+      const streaks = calculateStreaks(logs);
+      const rules = [
+        { id: "first_record", name: "初記録", ok: logs.length >= 1 },
+        { id: "lv1", name: "Lv1到達", ok: totalExp >= 100 },
+        { id: "lv3", name: "Lv3到達", ok: totalExp >= 300 },
+        { id: "streak3", name: "3日継続", ok: streaks.current >= 3 },
+        { id: "streak7", name: "7日継続", ok: streaks.current >= 7 },
+        { id: "blogger", name: "発信者の一歩", ok: logs.some((log) => log.actions.includes("ブログ")) },
+        { id: "investor", name: "投資思考開始", ok: logs.some((log) => log.actions.includes("投資ログ")) },
+        { id: "gpt_builder", name: "GPT活用者", ok: logs.some((log) => log.actions.includes("GPT改善")) },
+      ];
+      return rules.filter((rule) => rule.ok);
+    }
+
+    function setSaveStatus(text, tone) {
+      const el = document.getElementById("saveStatus");
+      el.textContent = `💾 ${text}`;
+      el.className = `badge ${tone || "yellow"}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderActions() {
+      const container = document.getElementById("actions");
+      container.innerHTML = "";
+
+      expRules.forEach((rule) => {
+        const checked = state.selected.includes(rule.key);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `action-card ${checked ? "selected" : ""}`;
+        button.innerHTML = `
+          <span class="check">${checked ? "✓" : ""}</span>
+          <span class="icon" aria-hidden="true">${rule.icon}</span>
+          <span>
+            <strong style="display:block;">${escapeHtml(rule.label)}</strong>
+            <span class="muted" style="font-size:14px;">+${rule.exp} EXP</span>
+          </span>
+        `;
+        button.addEventListener("click", () => {
+          const selected = state.selected.includes(rule.key)
+            ? state.selected.filter((key) => key !== rule.key)
+            : [...state.selected, rule.key];
+          updateState({ selected });
+        });
+        container.appendChild(button);
+      });
+    }
+
+    function renderAchievements(totalExp) {
+      const container = document.getElementById("achievements");
+      const achievements = getAchievements(totalExp, state.logs);
+
+      if (achievements.length === 0) {
+        container.innerHTML = `<p class="muted" style="font-size:14px;">まだ実績はありません。まずは1回記録しましょう。</p>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="achievement-list">${achievements.map((item) => `<span class="badge light">🏅 ${item.name}</span>`).join("")}</div>`;
+    }
+
+    function renderLogs() {
+      const container = document.getElementById("logs");
+
+      if (state.logs.length === 0) {
+        container.innerHTML = `<p class="muted" style="font-size:14px;">記録するとここに履歴が表示されます。</p>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="list">${state.logs.map((log) => `
+        <div class="log-item">
+          <div class="between" style="align-items:center;">
+            <strong>${escapeHtml(log.date)}</strong>
+            <span class="badge">+${log.exp} EXP</span>
+          </div>
+          <p class="muted" style="font-size:14px;margin-top:8px;">${escapeHtml(log.actions.join("・") || "メモのみ")}</p>
+          ${log.memo ? `<p class="muted" style="font-size:14px;margin-top:4px;">${escapeHtml(log.memo)}</p>` : ""}
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function runSelfTests() {
+      const streakLogs = [
+        { dateKey: "2026-04-22", date: "2026/04/22", actions: [], exp: 10, memo: "" },
+        { dateKey: "2026-04-23", date: "2026/04/23", actions: [], exp: 10, memo: "" },
+        { dateKey: "2026-04-24", date: "2026/04/24", actions: [], exp: 10, memo: "" },
+      ];
+      const brokenStreakLogs = [
+        { dateKey: "2026-04-20", date: "2026/04/20", actions: [], exp: 10, memo: "" },
+        { dateKey: "2026-04-22", date: "2026/04/22", actions: [], exp: 10, memo: "" },
+      ];
+
+      const tests = [
+        { name: "0 EXPならLv0", actual: calculateLevel(0), expected: 0 },
+        { name: "99 EXPならLv0", actual: calculateLevel(99), expected: 0 },
+        { name: "100 EXPならLv1", actual: calculateLevel(100), expected: 1 },
+        { name: "250 EXPならLv2", actual: calculateLevel(250), expected: 2 },
+        { name: "0 EXPの次レベルまで100", actual: calculateNextExp(0), expected: 100 },
+        { name: "120 EXPの次レベルまで80", actual: calculateNextExp(120), expected: 80 },
+        { name: "200 EXPの進捗は0", actual: calculateProgress(200), expected: 0 },
+        { name: "記録+知識整理は30 EXP", actual: sumExpFromKeys(["record", "knowledge"]), expected: 30 },
+        { name: "ブログ+GPT改善は70 EXP", actual: sumExpFromKeys(["blog", "gpt"]), expected: 70 },
+        { name: "保存データの不正EXPは0に補正", actual: sanitizeState({ baseExp: -100 }).baseExp, expected: 0 },
+        { name: "保存データの不正アクションは除外", actual: sanitizeState({ selected: ["record", "unknown"] }).selected.join(","), expected: "record" },
+        { name: "エクスポートJSONは文字列", actual: typeof createExportText({ baseExp: 120, selected: [], memo: "", logs: [] }), expected: "string" },
+        { name: "3日連続ログは現在3日", actual: calculateStreaks(streakLogs, "2026-04-24").current, expected: 3 },
+        { name: "3日連続ログは最長3日", actual: calculateStreaks(streakLogs, "2026-04-24").longest, expected: 3 },
+        { name: "途切れたログは現在1日", actual: calculateStreaks(brokenStreakLogs, "2026-04-22").current, expected: 1 },
+        { name: "昨日まで記録済みなら継続中扱い", actual: calculateStreaks(streakLogs, "2026-04-25").current, expected: 3 },
+        { name: "一昨日以前で止まったら現在0日", actual: calculateStreaks(streakLogs, "2026-04-26").current, expected: 0 },
+        { name: "各行動にアイコンがある", actual: expRules.every((rule) => Boolean(rule.icon)), expected: true },
+      ];
+
+      return tests.map((test) => ({ ...test, passed: Object.is(test.actual, test.expected) }));
+    }
+
+    function renderTests() {
+      const tests = runSelfTests();
+      const allPassed = tests.every((test) => test.passed);
+      const status = document.getElementById("testStatus");
+      status.textContent = allPassed ? "PASS" : "FAIL";
+      status.className = `badge ${allPassed ? "green" : "red"}`;
+
+      document.getElementById("tests").innerHTML = tests.map((test) => `
+        <div class="test-item">
+          <span>${escapeHtml(test.name)}</span>
+          <strong style="color:${test.passed ? "#166534" : "#991b1b"};">
+            ${test.passed ? "OK" : `NG: actual ${escapeHtml(String(test.actual))}, expected ${escapeHtml(String(test.expected))}`}
+          </strong>
+        </div>
+      `).join("");
+    }
+
+    function getFeedback(gainedExp, currentStreak) {
+      if (currentStreak >= 7) return `現在${currentStreak}日継続中。かなり良い習慣になっています。`;
+      if (gainedExp >= 100) return "大きく前進。今日はボーナス級の積み上げです。";
+      if (gainedExp >= 50) return "かなり良い進捗。アウトプットが成長に直結しています。";
+      if (gainedExp > 0) return "小さな積み上げが継続力になります。";
+      return "今日やったことを選ぶとEXPを計算できます。";
+    }
+
+    function render() {
+      const gainedExp = sumExpFromKeys(state.selected);
+      const logExp = state.logs.reduce((sum, log) => sum + log.exp, 0);
+      const totalExp = Math.max(0, Number(state.baseExp) || 0) + logExp;
+      const previewTotal = totalExp + gainedExp;
+      const level = calculateLevel(totalExp);
+      const previewLevel = calculateLevel(previewTotal);
+      const nextExp = calculateNextExp(totalExp);
+      const progress = calculateProgress(totalExp);
+      const streaks = calculateStreaks(state.logs);
+
+      document.getElementById("baseExp").value = state.baseExp;
+      document.getElementById("memo").value = state.memo;
+      document.getElementById("level").textContent = `Lv ${level}`;
+      document.getElementById("totalExp").textContent = `合計 ${totalExp} EXP`;
+      document.getElementById("nextExp").textContent = `次のレベルまで ${nextExp} EXP`;
+      document.getElementById("progressText").textContent = `${progress}/100`;
+      document.getElementById("progressBar").style.width = `${progress}%`;
+      document.getElementById("currentStreak").textContent = `${streaks.current}日`;
+      document.getElementById("longestStreak").textContent = `${streaks.longest}日`;
+      document.getElementById("lastLogDate").textContent = toDisplayDate(streaks.lastDateKey);
+      document.getElementById("gainedExp").textContent = `+${gainedExp} EXP`;
+      document.getElementById("preview").textContent = `記録後：${previewTotal} EXP / Lv ${previewLevel}`;
+      document.getElementById("feedback").textContent = getFeedback(gainedExp, streaks.current);
+      document.getElementById("exportText").value = createExportText(state);
+
+      renderActions();
+      renderAchievements(totalExp);
+      renderLogs();
+      renderTests();
+    }
+
+    document.getElementById("baseExp").addEventListener("input", (event) => updateState({ baseExp: event.target.value }));
+    document.getElementById("memo").addEventListener("input", (event) => updateState({ memo: event.target.value }));
+
+    document.getElementById("addLog").addEventListener("click", () => {
+      const selectedRules = expRules.filter((rule) => state.selected.includes(rule.key));
+      const gainedExp = selectedRules.reduce((sum, rule) => sum + rule.exp, 0);
+      if (selectedRules.length === 0 && state.memo.trim() === "") return;
+
+      const todayKey = getTodayKey();
+      const newLog = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        date: toDisplayDate(todayKey),
+        dateKey: todayKey,
+        actions: selectedRules.map((rule) => rule.label),
+        exp: gainedExp,
+        memo: state.memo.trim(),
+      };
+
+      updateState({ logs: [newLog, ...state.logs], selected: [], memo: "" });
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      const confirmed = confirm("すべての記録をリセットしますか？");
+      if (!confirmed) return;
+      state = { ...defaultState };
+      localStorage.removeItem(STORAGE_KEY);
+      setSaveStatus("リセット済み", "yellow");
+      render();
+    });
+
+    document.getElementById("toggleExport").addEventListener("click", () => {
+      document.getElementById("exportSection").classList.toggle("hidden");
+    });
+
+    document.getElementById("copyExport").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(createExportText(state));
+        setSaveStatus("バックアップをコピーしました", "green");
+      } catch (error) {
+        setSaveStatus("コピーできませんでした", "red");
+      }
+    });
+
+    document.getElementById("toggleTests").addEventListener("click", (event) => {
+      const tests = document.getElementById("tests");
+      tests.classList.toggle("hidden");
+      event.target.textContent = tests.classList.contains("hidden") ? "表示" : "隠す";
+    });
+
+    saveState();
+    render();
+  </script>
+</body>
+</html>
